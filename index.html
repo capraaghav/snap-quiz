@@ -6,46 +6,76 @@
 <title>Worksheet Quiz</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { --ink: #1b2a33; --quiet: #50616b; --line: #b9c5cb; --paper: #fff; --desk: #e9eef0; --pen: #1f4f8f; --red: #a3262a; }
+  /* Looks like a printed worksheet marked with a teacher's green pen. */
+  :root { --ink: #232629; --quiet: #55595e; --line: #c9cdd1; --paper: #fff; --desk: #e4e7e9; --pen: #0a6b3d; --pen-dark: #07522e; --red: #b3261e;
+    --print: Charter, "Bitstream Charter", "Century Schoolbook", Georgia, serif; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--desk); color: var(--ink); font: 1.0625rem/1.5 system-ui, sans-serif; }
-  main { max-width: 40rem; min-height: 100vh; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; background: var(--paper); overflow-wrap: anywhere; }
-  header { border-bottom: 2px solid var(--ink); margin-bottom: 1.5rem; padding-bottom: .75rem; }
-  h1 { font-size: 1.25rem; margin: 0; }
-  h2 { font-size: 1.625rem; line-height: 1.25; margin: 0 0 .75rem; text-wrap: balance; }
+  main { max-width: 42rem; min-height: 100vh; margin: 0 auto; padding: 1.25rem 1.25rem 3rem; background: var(--paper); overflow-wrap: anywhere; }
+  header { margin-bottom: 2rem; padding-bottom: .75rem; border-bottom: 1px solid var(--ink); }
+  h1 { font-size: 1rem; margin: 0; }
+  h2, h3, legend { font-family: var(--print); }
+  h2 { font-size: 2rem; line-height: 1.15; margin: 0 0 1rem; text-wrap: balance; }
   h2:focus { outline: none; }
-  h3 { font-size: 1.0625rem; margin: 0 0 .5rem; }
-  p { margin: 0 0 1rem; }
+  h3 { font-size: 1.1875rem; line-height: 1.35; margin: 0 0 .5rem; }
+  p { margin: 0 0 1rem; text-wrap: pretty; }
   .quiet { color: var(--quiet); font-size: .9375rem; }
-  .field { display: block; font-weight: 600; margin-bottom: .375rem; }
-  input[type=number] { font: inherit; width: 6rem; padding: .5rem .625rem; border: 1px solid var(--quiet); border-radius: 4px; }
-  input[type=file] { font: inherit; width: 100%; margin-bottom: 1rem; }
-  button, ::file-selector-button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: .5rem 1.125rem; border: 1px solid var(--pen); border-radius: 4px; cursor: pointer; }
-  button { background: var(--pen); color: #fff; }
-  button:hover { background: #173d70; }
-  button:disabled { background: #e3e8ea; border-color: var(--line); color: var(--quiet); cursor: default; }
-  button.plain, ::file-selector-button { background: #fff; color: var(--pen); }
-  button.plain:hover { background: #eef3f9; }
-  ::file-selector-button { margin-right: .75rem; }
-  :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
-  .row { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0; }
-  canvas { display: block; max-width: 100%; max-height: 18rem; border: 1px solid var(--line); margin-bottom: .5rem; }
-  #status { font-weight: 600; min-height: 1.5rem; margin-top: .75rem; }
-  #report { margin-top: 1.25rem; }
-  #age-form .quiet { margin-top: .375rem; }
+  .field { display: block; font-weight: 600; margin-bottom: .5rem; }
+  input[type=number] { font: inherit; font-size: 1.25rem; width: 6rem; min-height: 3rem; padding: .5rem .75rem; border: 1px solid var(--quiet); border-radius: 6px; }
+  button { font: inherit; font-weight: 600; min-height: 3rem; padding: .5rem 1.25rem; border: 1px solid var(--pen); border-radius: 6px; background: var(--pen); color: #fff; cursor: pointer; transition: background-color 120ms; }
+  button:hover { background: var(--pen-dark); }
+  button:disabled { background: #eceeef; border-color: var(--line); color: var(--quiet); cursor: default; }
+  button.plain { background: #fff; color: var(--pen); }
+  button.plain:hover { background: #edf5f0; }
+  :focus-visible, #photo:focus-visible + label, .choice:has(:focus-visible) { outline: 3px solid var(--pen); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.5rem 0; }
+
+  /* The file input is see-through but still there for keyboards and screen readers.
+     Its label is what you see: a blank ruled sheet. */
+  .picker { position: relative; margin-bottom: 1.25rem; }
+  #photo { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .sheet { display: grid; place-items: center; min-height: 13rem; padding: 1rem; border: 1px solid var(--quiet); border-radius: 6px; cursor: pointer;
+    background: repeating-linear-gradient(#fff 0 calc(2rem - 1px), #dfe3e6 calc(2rem - 1px) 2rem); }
+  .sheet span { padding: .5rem 1rem; background: #fff; color: var(--pen); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+  .sheet:hover span { color: var(--pen-dark); }
+  .picked .sheet { min-height: 3rem; padding: 0; background: #fff; }
+  #photo:disabled + label { opacity: .5; cursor: default; }
+  canvas { display: block; max-width: 100%; max-height: 22rem; border: 1px solid var(--line); margin-bottom: .5rem; }
+
+  #status { font-weight: 600; min-height: 1.5rem; margin: .75rem 0 1.5rem; }
   #status.problem { color: var(--red); }
-  .sample { border: 1px dashed var(--ink); padding: .625rem .875rem; font-weight: 600; }
-  fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 1.25rem 0; min-width: 0; }
-  legend { float: left; width: 100%; font-weight: 600; padding: 0; margin-bottom: .5rem; } /* float keeps the line above the text */
-  .choice { clear: both; display: flex; gap: .75rem; align-items: flex-start; padding: .625rem .5rem; border-radius: 4px; cursor: pointer; }
-  .choice:hover { background: #f1f5f7; }
-  .choice:has(:checked) { background: #e6eef8; }
-  .choice input { flex: none; width: 1.25rem; height: 1.25rem; margin: .125rem 0 0; accent-color: var(--pen); }
+  .privacy { border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  .privacy h3 { font-size: 1rem; }
+  #age-form .quiet { margin: .5rem 0 1.5rem; }
+  .sample { border: 1px dashed var(--ink); padding: .625rem .875rem; font-weight: 600; font-size: .9375rem; }
+
+  fieldset { border: 0; margin: 2rem 0; padding: 0; min-width: 0; }
+  legend { font-size: 1.1875rem; font-weight: 700; line-height: 1.35; padding: 0; margin-bottom: .25rem; }
+  .choice { position: relative; display: flex; gap: .75rem; align-items: center; min-height: 2.75rem; padding: .375rem .5rem .375rem .25rem; border-radius: 6px; cursor: pointer; }
+  .choice:hover { background: #f3f5f6; }
+  .choice input { position: absolute; opacity: 0; }
+  .choice:has(:checked) { font-weight: 600; }
+  .letter { position: relative; flex: none; width: 2rem; text-align: center; font-weight: 600; }
+
+  /* The pen circle: around the letter you pick, and around your score. */
+  .ring { position: absolute; inset: -.3rem -.15rem; width: calc(100% + .3rem); height: calc(100% + .6rem); overflow: visible; pointer-events: none;
+    fill: none; stroke: var(--pen); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .choice .ring { visibility: hidden; }
+  .choice :checked ~ .letter .ring { visibility: visible; stroke-dashoffset: 0; transition: stroke-dashoffset 220ms ease-out; }
+  .marked { font-size: 2.75rem; line-height: 1.35; margin: 1.25rem 0 1.75rem; }
+  .score { position: relative; display: inline-block; margin: 0 .45em; color: var(--pen); }
+  .score .ring { inset: -.12em -.5em; width: calc(100% + 1em); height: calc(100% + .24em); stroke-width: 4.5; animation: draw 650ms 150ms ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .score .ring { animation: none; stroke-dashoffset: 0; } }
+
   #misses { list-style: none; margin: 0; padding: 0; }
-  #misses li { border-top: 1px solid var(--line); padding: 1.125rem 0; }
+  #misses li { border-top: 1px solid var(--line); padding: 1.25rem 0; }
   #misses p { margin: 0 0 .375rem; }
   .wrong { color: var(--red); }
+  .right { color: var(--pen); font-weight: 600; }
+  #report { margin-top: 1.5rem; }
+  @media (min-width: 45rem) { main { padding: 2rem 3.5rem 4rem; } .marked { font-size: 3.5rem; } }
 </style>
 </head>
 <body>
@@ -78,8 +108,10 @@
     <h2 tabindex="-1">Turn a worksheet into a quiz</h2>
     <p><strong>No names, faces or school details.</strong> Cover or crop them before you take the photo.</p>
     <form id="upload-form">
-      <label class="field" for="photo">Photo of your worksheet or notes</label>
-      <input id="photo" type="file" accept="image/*">
+      <div id="picker" class="picker">
+        <input id="photo" type="file" accept="image/*">
+        <label class="sheet" for="photo"><span id="photo-label">Take or choose a photo</span></label>
+      </div>
       <div id="preview" hidden>
         <canvas id="canvas" role="img" aria-label="Preview of your photo"></canvas>
         <p class="quiet">This smaller copy is what gets sent. Check it for names and faces.</p>
@@ -87,9 +119,11 @@
       <button id="make" disabled>Make my quiz</button>
     </form>
     <p id="status" role="status"></p>
+    <div class="privacy">
     <h3>Your privacy</h3>
     <p class="quiet">Your photo goes through this app's server to Anthropic, whose AI makes the questions. This app does not save the photo or the quiz. It keeps your internet address in memory for a short time to limit overuse.</p>
     <p class="quiet">Anthropic says it deletes data sent this way within 30 days, with some exceptions. For example, content flagged for breaking its rules can be kept for up to 2 years. It also says it does not use this data to train its AI by default.</p>
+    </div>
   </section>
 
   <section id="quiz" hidden>
@@ -110,6 +144,7 @@
     <p id="report" class="quiet">Spotted a bad question? </p>
   </section>
 </main>
+<template id="ring"><svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M66 7C38-1 7 14 4 47c-3 32 21 50 49 48 29-2 46-23 43-50C93 18 68 3 36 11"/></svg></template>
 
 <script>
 // Put a web link here (such as a feedback form) to give people a way to report
@@ -155,6 +190,16 @@ function make(tag, text = '', className = '') {
   return element;
 }
 
+const penRing = () => $('ring').content.cloneNode(true);
+
+// Once a photo is picked, the big blank sheet shrinks to a small "change" button.
+function showPreview(ready) {
+  $('preview').hidden = !ready;
+  $('make').disabled = !ready;
+  $('picker').classList.toggle('picked', ready);
+  $('photo-label').textContent = ready ? 'Choose a different photo' : 'Take or choose a photo';
+}
+
 // 1. Age question. The number is only used here, then cleared.
 $('age-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -170,8 +215,7 @@ $('parent-ok').addEventListener('click', () => show('upload'));
 // such as the place it was taken.
 $('photo').addEventListener('change', async () => {
   const file = $('photo').files[0];
-  $('make').disabled = true;
-  $('preview').hidden = true;
+  showPreview(false);
   setStatus('');
   if (!file) return;
   try {
@@ -185,8 +229,7 @@ $('photo').addEventListener('change', async () => {
     pen.fillStyle = 'white'; // JPEG has no see-through parts
     pen.fillRect(0, 0, canvas.width, canvas.height);
     pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
-    $('preview').hidden = false;
-    $('make').disabled = false;
+    showPreview(true);
     setStatus('Photo ready.');
   } catch {
     setStatus("This browser can't open that file. Try a JPG or PNG photo.", true);
@@ -196,8 +239,7 @@ $('photo').addEventListener('change', async () => {
 function clearPhoto() {
   $('upload-form').reset();
   $('canvas').width = $('canvas').height = 0;
-  $('preview').hidden = true;
-  $('make').disabled = true;
+  showPreview(false);
   setStatus('');
 }
 
@@ -234,6 +276,7 @@ $('upload-form').addEventListener('submit', async (event) => {
 function startRound(questions, title) {
   round = questions;
   $('quiz-title').textContent = title;
+  $('quiz-title').className = '';
   $('questions').replaceChildren(...round.map((q, i) => {
     const group = make('fieldset');
     group.append(make('legend', `${i + 1}. ${q.question}`));
@@ -244,7 +287,10 @@ function startRound(questions, title) {
       radio.name = `question-${i}`;
       radio.value = c;
       radio.required = true;
-      label.append(radio, make('span', choice));
+      const letter = make('span', 'ABCD'[c], 'letter');
+      letter.ariaHidden = 'true';
+      letter.append(penRing());
+      label.append(radio, letter, make('span', choice));
       group.append(label);
     });
     return group;
@@ -267,13 +313,15 @@ $('quiz-form').addEventListener('submit', (event) => {
     item.append(
       make('h3', q.question),
       make('p', `Your answer: ${q.choices[picked]}`, 'wrong'),
-      make('p', `Correct answer: ${q.choices[q.answer]}`),
+      make('p', `Correct answer: ${q.choices[q.answer]}`, 'right'),
       make('p', `Why: ${q.why}`),
     );
     $('misses').append(item);
   });
-  const score = `${round.length - missed.length} out of ${round.length}`;
-  $('quiz-title').textContent = missed.length ? `You got ${score}` : `All correct! ${score}`;
+  const score = make('span', round.length - missed.length, 'score');
+  score.append(penRing());
+  $('quiz-title').replaceChildren(missed.length ? 'You got ' : 'All correct! ', score, ` out of ${round.length}`);
+  $('quiz-title').className = 'marked';
   $('retry').hidden = missed.length === 0;
   $('quiz-form').hidden = true;
   $('results').hidden = false;

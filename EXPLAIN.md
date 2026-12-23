@@ -108,6 +108,10 @@ stopping first lets us show a clear message.
 with the right position and collects the misses in a list called `missed`.
 "Retry missed ones" just calls `startRound(missed)`: the same code with a shorter list.
 
+The green pen circle around your pick and your score is one small drawing (an SVG in the
+`ring` template) that gets copied wherever it is needed. The real radio buttons are still
+there, just see-through, so keyboards and screen readers work as normal.
+
 AI text goes in with `textContent`, which always treats it as plain text. The other way,
 `innerHTML`, would run any code hidden in it.
 
