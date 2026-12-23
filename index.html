@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worksheet Quiz</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #1b2a33; --quiet: #50616b; --line: #b9c5cb; --paper: #fff; --desk: #e9eef0; --pen: #1f4f8f; --red: #a3262a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--desk); color: var(--ink); font: 1.0625rem/1.5 system-ui, sans-serif; }
+  main { max-width: 40rem; min-height: 100vh; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; background: var(--paper); overflow-wrap: anywhere; }
+  header { border-bottom: 2px solid var(--ink); margin-bottom: 1.5rem; padding-bottom: .75rem; }
+  h1 { font-size: 1.25rem; margin: 0; }
+  h2 { font-size: 1.625rem; line-height: 1.25; margin: 0 0 .75rem; text-wrap: balance; }
+  h2:focus { outline: none; }
+  h3 { font-size: 1.0625rem; margin: 0 0 .5rem; }
+  p { margin: 0 0 1rem; }
+  .quiet { color: var(--quiet); font-size: .9375rem; }
+  .field { display: block; font-weight: 600; margin-bottom: .375rem; }
+  input[type=number] { font: inherit; width: 6rem; padding: .5rem .625rem; border: 1px solid var(--quiet); border-radius: 4px; }
+  input[type=file] { font: inherit; width: 100%; margin-bottom: 1rem; }
+  button, ::file-selector-button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: .5rem 1.125rem; border: 1px solid var(--pen); border-radius: 4px; cursor: pointer; }
+  button { background: var(--pen); color: #fff; }
+  button:hover { background: #173d70; }
+  button:disabled { background: #e3e8ea; border-color: var(--line); color: var(--quiet); cursor: default; }
+  button.plain, ::file-selector-button { background: #fff; color: var(--pen); }
+  button.plain:hover { background: #eef3f9; }
+  ::file-selector-button { margin-right: .75rem; }
+  :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0; }
+  canvas { display: block; max-width: 100%; max-height: 18rem; border: 1px solid var(--line); margin-bottom: .5rem; }
+  #status { font-weight: 600; min-height: 1.5rem; margin-top: .75rem; }
+  #report { margin-top: 1.25rem; }
+  #age-form .quiet { margin-top: .375rem; }
+  #status.problem { color: var(--red); }
+  .sample { border: 1px dashed var(--ink); padding: .625rem .875rem; font-weight: 600; }
+  fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 1.25rem 0; min-width: 0; }
+  legend { float: left; width: 100%; font-weight: 600; padding: 0; margin-bottom: .5rem; } /* float keeps the line above the text */
+  .choice { clear: both; display: flex; gap: .75rem; align-items: flex-start; padding: .625rem .5rem; border-radius: 4px; cursor: pointer; }
+  .choice:hover { background: #f1f5f7; }
+  .choice:has(:checked) { background: #e6eef8; }
+  .choice input { flex: none; width: 1.25rem; height: 1.25rem; margin: .125rem 0 0; accent-color: var(--pen); }
+  #misses { list-style: none; margin: 0; padding: 0; }
+  #misses li { border-top: 1px solid var(--line); padding: 1.125rem 0; }
+  #misses p { margin: 0 0 .375rem; }
+  .wrong { color: var(--red); }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Worksheet Quiz</h1></header>
+  <noscript><p>This app needs JavaScript turned on.</p></noscript>
+
+  <section id="age">
+    <h2 tabindex="-1">Before you start</h2>
+    <form id="age-form">
+      <label class="field" for="age-input">How old are you?</label>
+      <input id="age-input" type="number" min="1" max="120" step="1" inputmode="numeric" autocomplete="off" required>
+      <p class="quiet">Your age stays on this page. It is not saved or sent.</p>
+      <button>Continue</button>
+    </form>
+  </section>
+
+  <section id="blocked" hidden>
+    <h2 tabindex="-1">Thanks for stopping by</h2>
+    <p>This app isn't available for you right now. A parent or teacher can help you make practice questions from your worksheet instead. Happy studying!</p>
+  </section>
+
+  <section id="ask-parent" hidden>
+    <h2 tabindex="-1">Ask a parent or guardian first</h2>
+    <p>This app sends a photo of your work to an AI company called Anthropic. Show this page to a parent or guardian and check that they are OK with it.</p>
+    <button id="parent-ok">They said yes, continue</button>
+  </section>
+
+  <section id="upload" hidden>
+    <h2 tabindex="-1">Turn a worksheet into a quiz</h2>
+    <p><strong>No names, faces or school details.</strong> Cover or crop them before you take the photo.</p>
+    <form id="upload-form">
+      <label class="field" for="photo">Photo of your worksheet or notes</label>
+      <input id="photo" type="file" accept="image/*">
+      <div id="preview" hidden>
+        <canvas id="canvas" role="img" aria-label="Preview of your photo"></canvas>
+        <p class="quiet">This smaller copy is what gets sent. Check it for names and faces.</p>
+      </div>
+      <button id="make" disabled>Make my quiz</button>
+    </form>
+    <p id="status" role="status"></p>
+    <h3>Your privacy</h3>
+    <p class="quiet">Your photo goes through this app's server to Anthropic, whose AI makes the questions. This app does not save the photo or the quiz. It keeps your internet address in memory for a short time to limit overuse.</p>
+    <p class="quiet">Anthropic says it deletes data sent this way within 30 days, with some exceptions. For example, content flagged for breaking its rules can be kept for up to 2 years. It also says it does not use this data to train its AI by default.</p>
+  </section>
+
+  <section id="quiz" hidden>
+    <h2 id="quiz-title" tabindex="-1">Your quiz</h2>
+    <p id="sample" class="sample" hidden>Sample questions are showing. They are not from your photo, and your photo was not sent to the AI.</p>
+    <p>Questions are made by AI and can be wrong. Check with your teacher.</p>
+    <form id="quiz-form">
+      <div id="questions"></div>
+      <button>Check my answers</button>
+    </form>
+    <div id="results" hidden>
+      <ul id="misses"></ul>
+      <div class="row">
+        <button id="retry">Retry missed ones</button>
+        <button id="new-photo" class="plain">Use a new photo</button>
+      </div>
+    </div>
+    <p id="report" class="quiet">Spotted a bad question? </p>
+  </section>
+</main>
+
+<script>
+// Put a web link here (such as a feedback form) to give people a way to report
+// bad questions. While it is empty, the page shows plain text instead.
+const REPORT_LINK = '';
+
+const LONGEST_SIDE = 1500; // pixels
+
+const MESSAGES = {
+  unreadable: "Retake, can't read it.",
+  limit: 'The quiz limit has been reached. Please try again later.',
+  refused: "The AI can't make a quiz from this photo. Try a different page.",
+  timeout: 'That took too long. Please try again.',
+  too_big: 'That photo is too big. Try a different one.',
+  bad_request: "That photo didn't work. Try a different one.",
+  ai_error: "The AI isn't working right now. Please try again in a few minutes.",
+};
+
+const $ = (id) => document.getElementById(id);
+let round = []; // the questions being answered now
+let missed = []; // the ones answered wrong in this round
+
+// Show one section, hide the rest, and move focus so screen readers follow along.
+function show(id) {
+  for (const section of document.querySelectorAll('section')) section.hidden = section.id !== id;
+  focusHeading(id);
+}
+function focusHeading(id) {
+  $(id).querySelector('h2').focus();
+  window.scrollTo(0, 0);
+}
+
+function setStatus(text, isProblem = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('problem', isProblem);
+}
+
+// Make an element with text. textContent keeps AI text as text, never as HTML.
+function make(tag, text = '', className = '') {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  element.className = className;
+  return element;
+}
+
+// 1. Age question. The number is only used here, then cleared.
+$('age-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const age = Number($('age-input').value);
+  $('age-input').value = '';
+  if (age < 13) show('blocked');
+  else if (age < 18) show('ask-parent');
+  else show('upload');
+});
+$('parent-ok').addEventListener('click', () => show('upload'));
+
+// 2. Pick a photo. Redrawing it on a canvas shrinks it and drops hidden details
+// such as the place it was taken.
+$('photo').addEventListener('change', async () => {
+  const file = $('photo').files[0];
+  $('make').disabled = true;
+  $('preview').hidden = true;
+  setStatus('');
+  if (!file) return;
+  try {
+    const picture = await createImageBitmap(file);
+    if (file !== $('photo').files[0]) return; // a newer photo was picked meanwhile
+    const scale = Math.min(1, LONGEST_SIDE / Math.max(picture.width, picture.height));
+    const canvas = $('canvas');
+    canvas.width = Math.max(1, Math.round(picture.width * scale));
+    canvas.height = Math.max(1, Math.round(picture.height * scale));
+    const pen = canvas.getContext('2d');
+    pen.fillStyle = 'white'; // JPEG has no see-through parts
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    $('preview').hidden = false;
+    $('make').disabled = false;
+    setStatus('Photo ready.');
+  } catch {
+    setStatus("This browser can't open that file. Try a JPG or PNG photo.", true);
+  }
+});
+
+function clearPhoto() {
+  $('upload-form').reset();
+  $('canvas').width = $('canvas').height = 0;
+  $('preview').hidden = true;
+  $('make').disabled = true;
+  setStatus('');
+}
+
+// 3. Send the small photo to our own server and get 5 questions back.
+$('upload-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('make').disabled = $('photo').disabled = true;
+  setStatus('Reading your photo. This can take up to a minute.');
+  try {
+    const image = $('canvas').toDataURL('image/jpeg', 0.8).split(',')[1];
+    const response = await fetch('/api/quiz', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ image }),
+    });
+    const reply = await response.json();
+    if (reply.questions) {
+      clearPhoto();
+      $('sample').hidden = !reply.mock;
+      startRound(reply.questions, 'Your quiz');
+      show('quiz');
+    } else {
+      setStatus(MESSAGES[reply.error] ?? MESSAGES.ai_error, true);
+    }
+  } catch {
+    setStatus("Couldn't reach the quiz maker. Check your connection and try again.", true);
+  }
+  $('photo').disabled = false;
+  $('make').disabled = $('preview').hidden;
+  if (!$('upload').hidden) $('make').focus(); // after a problem, ready to try again
+});
+
+// 4. Show questions as groups of radio buttons.
+function startRound(questions, title) {
+  round = questions;
+  $('quiz-title').textContent = title;
+  $('questions').replaceChildren(...round.map((q, i) => {
+    const group = make('fieldset');
+    group.append(make('legend', `${i + 1}. ${q.question}`));
+    q.choices.forEach((choice, c) => {
+      const label = make('label', '', 'choice');
+      const radio = make('input');
+      radio.type = 'radio';
+      radio.name = `question-${i}`;
+      radio.value = c;
+      radio.required = true;
+      label.append(radio, make('span', choice));
+      group.append(label);
+    });
+    return group;
+  }));
+  $('quiz-form').hidden = false;
+  $('results').hidden = true;
+}
+
+// 5. Mark the answers and explain each miss.
+$('quiz-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const answers = new FormData($('quiz-form'));
+  missed = [];
+  $('misses').replaceChildren();
+  round.forEach((q, i) => {
+    const picked = Number(answers.get(`question-${i}`));
+    if (picked === q.answer) return;
+    missed.push(q);
+    const item = make('li');
+    item.append(
+      make('h3', q.question),
+      make('p', `Your answer: ${q.choices[picked]}`, 'wrong'),
+      make('p', `Correct answer: ${q.choices[q.answer]}`),
+      make('p', `Why: ${q.why}`),
+    );
+    $('misses').append(item);
+  });
+  const score = `${round.length - missed.length} out of ${round.length}`;
+  $('quiz-title').textContent = missed.length ? `You got ${score}` : `All correct! ${score}`;
+  $('retry').hidden = missed.length === 0;
+  $('quiz-form').hidden = true;
+  $('results').hidden = false;
+  focusHeading('quiz');
+});
+
+// 6. Try the missed ones again, or start over.
+$('retry').addEventListener('click', () => {
+  startRound(missed, 'Try these again');
+  focusHeading('quiz');
+});
+$('new-photo').addEventListener('click', () => show('upload'));
+
+if (REPORT_LINK) {
+  const link = make('a', 'Report it here');
+  link.href = REPORT_LINK;
+  $('report').append(link, '.');
+} else {
+  $('report').append('Tell the person who shared this app.');
+}
+</script>
+</body>
+</html>
