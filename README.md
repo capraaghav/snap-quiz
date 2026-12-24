@@ -73,9 +73,9 @@ They ask for safety features, telling users that they are using AI, and followin
 child privacy laws. Read them first. Nobody has checked this app for legal
 compliance, and it does not claim any.
 
-**Reporting bad questions.** Set `REPORT_LINK` near the top of the script in
-`index.html` to a feedback form. While it is empty, the page says to tell the person
-who shared the app.
+**Reporting bad questions.** `REPORT_LINK` near the top of the script in `index.html`
+opens a Google Form. It asks for no name or email. If you empty it, the page says to
+tell the person who shared the app.
 
 ## Limits
 
@@ -87,8 +87,8 @@ who shared the app.
   got around. See `EXPLAIN.md`. Prepaid credit with auto-reload off is the real cap.
 - Everyone on one school network can look like one visitor and share those 10.
 - Some browsers cannot open HEIC photos. JPG and PNG work.
-- The real AI has not been called yet. Everything so far was tested with sample
-  questions and fake replies.
+- The real AI has been tried by hand, but nobody has measured how often its questions
+  are right. The automatic tests use fake replies.
 
 ## How AI was used
 

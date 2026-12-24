@@ -240,8 +240,8 @@
 
 <script>
 // Put a web link here (such as a feedback form) to give people a way to report
-// bad questions. While it is empty, the page shows plain text instead.
-const REPORT_LINK = '';
+// bad questions. If it is empty, the page shows plain text instead.
+const REPORT_LINK = 'https://docs.google.com/forms/d/e/1FAIpQLSeW7g1Mq2DB6jInrME-yIZjfge-yoIl1Exyzy9N8rr7kA_dbw/viewform';
 
 const LONGEST_SIDE = 1500; // pixels
 
@@ -442,6 +442,7 @@ $('new-photo').addEventListener('click', () => show('upload'));
 if (REPORT_LINK) {
   const link = make('a', 'Report it here');
   link.href = REPORT_LINK;
+  link.target = '_blank'; // a new tab, so the quiz is not lost
   $('report').append(link, '.');
 } else {
   $('report').append('Tell the person who shared this app.');
