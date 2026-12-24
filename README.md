@@ -1,6 +1,6 @@
-# Worksheet Quiz
+# Snap Quiz
 
-Take a photo of a worksheet or your notes and get a 5-question practice quiz.
+Take a photo of a worksheet or your notes and get a practice quiz of up to 20 questions.
 Answer it, see your score, read a short "why" for each miss, then retry the ones
 you missed.
 
@@ -65,7 +65,7 @@ error. If you also remove it from Vercel and redeploy, the app goes back to samp
 
 **Cost.** On 2026-12-23 the listed price for Claude Haiku 5.5 was $0.10 per million
 input tokens and $0.50 per million output tokens (prompts up to 100,000 tokens).
-The code caps each reply at 8,000 tokens, so one quiz should cost well under one cent.
+The code caps each reply at 16,000 tokens, so one quiz should cost about one cent at most.
 
 **Before sharing it with students.** Anthropic publishes
 [guidelines for organizations serving minors](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors).
@@ -96,4 +96,24 @@ who shared the app.
   tested the code and these documents, working from the student's design.
 - **Inside the app:** Claude Haiku 5.5 reads the photo and writes the questions.
 
-> **STUDENT: replace this line with what you did yourself, in your own words.**
+### My part
+
+I got the idea when I was looking for hackathons that I would enjoy and I came upon
+Cosmo Hacks. I remembered all the times when I was studying for a math or science test
+and I just had a bunch of notes lying around, not knowing what to do with them. I
+wanted a way to help students that have struggles with the same issues as me, because
+rereading notes simply cannot test what you know and what you don't, leaving students
+like me helpless.
+
+I planned what the app does: students take pictures of their worksheets or notes, get
+up to 20 questions at a time, see why they missed any, and retry only the ones they
+missed. I also decided that the photos wouldn't be saved to our servers because of
+privacy issues.
+
+One problem was that the first few designs didn't work and looked very bland (AI Slop).
+I chose to implement a more bold design, one that would actually look like a student's
+workspace.
+
+I tested it by giving the software some of my own notes and worksheets and then going
+through the questions, getting some answers wrong on purpose, and noticed retrying the
+missed questions was faster and more effective than starting over.

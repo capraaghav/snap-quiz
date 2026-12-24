@@ -1,4 +1,4 @@
-# How Worksheet Quiz works
+# How Snap Quiz works
 
 This follows one photo through the app, from your camera to your score. Keep
 `index.html` and `api/quiz.mjs` open next to it.
@@ -6,9 +6,9 @@ This follows one photo through the app, from your camera to your score. Keep
 ## The big picture
 
 ```
-your browser                     our server                    Anthropic
-index.html      -- photo -->     api/quiz.mjs   -- photo -->   Claude Haiku 5.5
-                <- questions --                 <- questions -
+your browser  -- photo -->  our server   -- photo -->   Anthropic
+index.html   <- questions --   api/quiz.mjs   <- questions --   Claude Haiku 5.5  
+                               
 ```
 
 The **browser** part shows things and reacts to clicks. The **server** part is one
@@ -85,8 +85,8 @@ The form has a `readable` box. If the AI sets it to false, the page says
 
 ## 8. Checking the AI's answer (`cleanQuestions`)
 
-The form cannot demand "exactly 5 questions" or "exactly 4 choices", so our code checks:
-5 questions, 4 different choices each, an answer from 0 to 3, and a real "why". Why 0 to 3?
+The form cannot demand "at most 20 questions" or "exactly 4 choices", so our code checks:
+no more questions than you picked (5, 10, 15 or 20), 4 different choices each, an answer from 0 to 3, and a real "why". Why 0 to 3?
 Computers count list positions from 0.
 
 If anything is wrong, the whole quiz is thrown away. This checks the **shape**, not the

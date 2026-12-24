@@ -44,6 +44,7 @@ test('bad input is rejected before any AI call', async () => {
   aiSays({ readable: true, questions: goodQuestions() });
   assert.equal((await send(null, { method: 'GET' })).status, 405);
   for (const body of ['not json', 'null', {}, { image: 5 }, { image: '' }, { image: 'iVBORw0KGgoAAAAN' },
+    { image: JPEG, count: 21 }, { image: JPEG, count: '10' }, { image: JPEG, count: 1000 },
     { image: 'data:image/jpeg;base64,' + JPEG }, { image: '/9j/<script>' }]) {
     assert.deepEqual(await send(body), { status: 400, error: 'bad_request' });
   }
@@ -70,9 +71,19 @@ test('a good AI reply is passed on', async () => {
   assert.equal(aiCalls[0].messages[0].content[0].source.data, JPEG);
 });
 
+test('quizzes can have up to 20 questions, or fewer if the photo is short', async () => {
+  const twenty = [1, 2, 3, 4].flatMap(goodQuestions);
+  aiSays({ readable: true, questions: twenty });
+  assert.equal((await send({ image: JPEG, count: 20 })).questions.length, 20);
+  assert.match(aiCalls[0].messages[0].content[1].text, /20-question/);
+  assert.equal((await send({ image: JPEG, count: 10 })).error, 'ai_error'); // more than asked for
+  aiSays({ readable: true, questions: goodQuestions() });
+  assert.equal((await send({ image: JPEG, count: 20 })).questions.length, 5);
+});
+
 test('broken AI questions are never shown', async () => {
   const breakIt = [
-    (q) => q.pop(),
+    (q) => (q.length = 0),
     (q) => q.push(q[0]),
     (q) => (q[0].choices = ['a', 'b', 'c']),
     (q) => (q[0].choices = ['a', 'a ', 'c', 'd']),
