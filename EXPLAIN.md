@@ -85,6 +85,11 @@ The server sends Anthropic three main things:
 The form has a `readable` box. If the AI sets it to false, the page says
 "Retake, can't read it." Without that box, the AI might invent questions.
 
+Each question also has a `source` box: the line in your notes it came from, copied word for
+word. It comes first in the form, so the AI has to find a real line before it writes the
+question. The results page shows it under each miss as "From your notes", so you can check
+the AI against your own page. The AI could still copy a line wrongly.
+
 ## 8. Checking the AI's answer (`cleanQuestions`)
 
 The form cannot demand "at most 20 questions" or "exactly 4 choices", so our code checks:

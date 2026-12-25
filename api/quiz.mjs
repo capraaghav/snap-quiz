@@ -22,6 +22,9 @@ user message asks for:
 - If the photo does not hold enough for that many good, different questions, write
   fewer. Never repeat a question or add outside facts to reach the number.
 - Use only the study material you can see in the photo.
+- "source" is the line in the photo that the question comes from. Copy it word for word,
+  15 words at most, and do not fix or add anything. If it comes from a drawing or there is
+  no line to copy, use an empty string.
 - Give each question exactly 4 different choices, with only one correct choice.
 - "answer" is the position of the correct choice: 0, 1, 2 or 3. Vary the position.
 - "why" explains the correct answer in one or two short, friendly sentences.
@@ -45,12 +48,13 @@ const ANSWER_SCHEMA = {
       items: {
         type: 'object',
         properties: {
+          source: { type: 'string' }, // first, so the AI finds a real line before it writes
           question: { type: 'string' },
           choices: { type: 'array', items: { type: 'string' } },
           answer: { type: 'integer', enum: [0, 1, 2, 3] },
           why: { type: 'string' },
         },
-        required: ['question', 'choices', 'answer', 'why'],
+        required: ['source', 'question', 'choices', 'answer', 'why'],
         additionalProperties: false,
       },
     },
@@ -147,7 +151,9 @@ function cleanQuestions(questions, count) {
     const choices = q.choices.map((choice) => choice.trim());
     if (new Set(choices).size !== 4) return null;
     if (![0, 1, 2, 3].includes(q.answer)) return null;
-    clean.push({ question: q.question.trim(), choices, answer: q.answer, why: q.why.trim() });
+    // The quoted line is a bonus, so a quiz without one is still fine.
+    const source = isText(q.source) ? q.source.trim() : undefined;
+    clean.push({ question: q.question.trim(), choices, answer: q.answer, why: q.why.trim(), source });
   }
   return clean;
 }

@@ -111,6 +111,17 @@ test('broken AI questions are never shown', async () => {
   }
 });
 
+test('the line from the notes is passed on, and a missing one is fine', async () => {
+  const questions = goodQuestions();
+  questions[0].source = ' 3/4 = 0.75 ';
+  questions[1].source = '';
+  questions[2].source = 7;
+  aiSays({ readable: true, questions });
+  const reply = await send({ image: JPEG });
+  assert.equal(reply.status, 200);
+  assert.deepEqual(reply.questions.map((q) => q.source), ['3/4 = 0.75', undefined, undefined, undefined, undefined]);
+});
+
 test('unreadable, refused and cut-off replies get their own codes', async () => {
   aiSays({ readable: false, questions: [] });
   assert.equal((await send({ image: JPEG })).error, 'unreadable');
