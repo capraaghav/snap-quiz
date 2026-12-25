@@ -42,13 +42,22 @@ async function send(body, { method = 'POST', ip = `visitor-${visitor++}` } = {})
 
 test('bad input is rejected before any AI call', async () => {
   aiSays({ readable: true, questions: goodQuestions() });
-  assert.equal((await send(null, { method: 'GET' })).status, 405);
+  assert.equal((await send(null, { method: 'PUT' })).status, 405);
   for (const body of ['not json', 'null', {}, { image: 5 }, { image: '' }, { image: 'iVBORw0KGgoAAAAN' },
     { image: JPEG, count: 21 }, { image: JPEG, count: '10' }, { image: JPEG, count: 1000 },
     { image: 'data:image/jpeg;base64,' + JPEG }, { image: '/9j/<script>' }]) {
     assert.deepEqual(await send(body), { status: 400, error: 'bad_request' });
   }
   assert.equal((await send({ image: '/9j/' + 'A'.repeat(4_000_000) })).status, 413);
+  assert.equal(aiCalls.length, 0);
+});
+
+test('the under-13 sample quiz never calls the AI, even with a key set', async () => {
+  aiSays({ readable: true, questions: goodQuestions() });
+  const reply = await send(null, { method: 'GET' });
+  assert.equal(reply.status, 200);
+  assert.equal(reply.mock, true);
+  assert.equal(reply.questions.length, 5);
   assert.equal(aiCalls.length, 0);
 });
 

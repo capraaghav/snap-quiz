@@ -143,6 +143,23 @@
   @keyframes press { from { opacity: 0; transform: scale(1.6); } }
   .pen { display: none; }
 
+  /* Telling the browser that --near is a number lets it glide between values. */
+  @property --near { syntax: "<number>"; inherits: true; initial-value: 0; }
+  /* The exit button stays at the bottom of the screen while the quiz scrolls. Its holder comes to
+     rest on the same line as "Check my answers". --near goes from 0 (far) to 1 (there), and the
+     button grows with it until both are the same size. */
+  #check, .exit-spot { width: min(13rem, 50% - .375rem); height: 3.25rem; }
+  #check, #exit { display: block; padding: 0; white-space: nowrap; font-size: min(1.0625rem, 5.4vw - .3rem); }
+  .exit-spot { --near: 0; transition: --near 300ms ease-out; position: sticky; bottom: 1rem; z-index: 1; display: flex; justify-content: flex-end; align-items: flex-end; margin: -3.25rem 0 0 auto; pointer-events: none; }
+  #exit { width: calc(6.5rem + (100% - 6.5rem) * var(--near)); min-height: calc(2.75rem + .5rem * var(--near));
+    background: var(--paper); box-shadow: 0 8px 20px -6px rgb(58 42 16 / calc(.5 - .5 * var(--near))); pointer-events: auto; }
+  #exit span { display: block; transform: scale(calc(.85 + .15 * var(--near))); }
+  #exit:hover { background: var(--yellow); }
+  dialog { width: min(25rem, calc(100% - 1.5rem)); padding: 1.75rem 1.5rem 1.5rem; border: 0; border-radius: 3px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
+  dialog::backdrop { background: #1d2740a6; }
+  dialog h2 { font-size: 2rem; }
+  dialog button { display: block; width: 100%; margin-top: .75rem; }
+
   #misses { list-style: none; margin: 0; padding: 0; }
   #misses li { border-top: 1px solid var(--line); padding: 1.25rem 0; }
   #misses p { margin: 0 0 .5rem; }
@@ -207,8 +224,12 @@
   </section>
 
   <section id="blocked" hidden>
-    <h2 tabindex="-1">Thanks for stopping by</h2>
-    <p>This app isn't available for you right now. A parent or teacher can help you make practice questions from your worksheet or notes instead. Happy studying!</p>
+    <h2 tabindex="-1">Try a sample quiz</h2>
+    <p><strong>Why a sample?</strong> Making a quiz from a photo sends that photo to an AI company. To protect younger students' privacy, we don't do that at your age.</p>
+    <p>You can still see how it works: answer 5 questions, get your score, then retry the ones you missed.</p>
+    <p>Want questions from your own worksheet or notes? Ask a parent or teacher to help you write some.</p>
+    <button id="try-sample">Start the sample quiz</button>
+    <p id="sample-status" role="status"></p>
   </section>
 
   <section id="ask-parent" hidden>
@@ -253,11 +274,14 @@
     <p>Questions are made by AI and can be wrong. Check with your teacher.</p>
     <form id="quiz-form">
       <div id="questions"></div>
-      <button>Check my answers</button>
+      <button id="check">Check my answers</button>
+      <div class="exit-spot"><button type="button" id="exit" class="plain"><span>Exit quiz</span></button></div>
     </form>
     <div id="results" hidden>
+      <p id="skipped"></p>
       <ul id="misses"></ul>
       <div class="row">
+        <button id="finish"></button>
         <button id="retry">Retry missed ones</button>
         <button id="new-photo" class="plain">Use a new photo</button>
       </div>
@@ -281,6 +305,19 @@
   <p class="why"><strong>Why:</strong> 3 divided by 4 is 0.75, the same as 75 out of 100.</p>
   </div>
 </aside>
+<dialog id="age-box" aria-labelledby="age-title">
+  <h2 id="age-title"></h2>
+  <p id="age-note"></p>
+  <button id="age-fix" autofocus>No, let me fix it</button>
+  <button id="age-yes" class="plain"></button>
+</dialog>
+<dialog id="exit-box" aria-labelledby="exit-title">
+  <h2 id="exit-title">Leave this quiz?</h2>
+  <p id="exit-note"></p>
+  <button id="keep-going" autofocus>Keep going</button>
+  <button id="score-so-far" class="plain">See my score so far</button>
+  <button id="leave" class="plain">Leave the quiz</button>
+</dialog>
 <template id="ring"><svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M66 7C38-1 7 14 4 47c-3 32 21 50 49 48 29-2 46-23 43-50C93 18 68 3 36 11"/></svg></template>
 
 <script>
@@ -303,6 +340,7 @@ const MESSAGES = {
 const $ = (id) => document.getElementById(id);
 let round = []; // the questions being answered now
 let missed = []; // the ones answered wrong in this round
+let samplesOnly = false; // true for visitors who are too young to send a photo
 
 // Show one section, hide the rest, and move focus so screen readers follow along.
 function show(id) {
@@ -343,14 +381,50 @@ function showPreview(ready) {
   $('photo-label').textContent = ready ? 'Choose a different photo' : 'Take or choose a photo';
 }
 
-// 1. Age question. The number is only used here, then cleared.
+// 1. Age question. The number is only used here, then cleared. The box itself refuses
+// impossible ages (below 1 or above 120). Unlikely ones get a friendly "are you sure?".
 $('age-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const age = Number($('age-input').value);
+  if (age >= 5 && age < 90) return useAge();
+  $('age-title').textContent = `Are you really ${age}?`;
+  $('age-note').textContent = age < 5
+    ? "That's very young for homework. If your finger slipped, you can fix it."
+    : "If so, we're impressed. If your finger slipped, you can fix it.";
+  $('age-yes').textContent = `Yes, I'm ${age}`;
+  $('age-box').showModal();
+});
+$('age-yes').addEventListener('click', () => {
+  $('age-box').close();
+  useAge();
+});
+$('age-fix').addEventListener('click', () => {
+  $('age-box').close();
+  $('age-input').select();
+});
+function useAge() {
+  const age = Number($('age-input').value);
   $('age-input').value = '';
-  if (age < 13) show('blocked');
+  samplesOnly = age < 13;
+  if (samplesOnly) show('blocked');
   else if (age < 18) show('ask-parent');
   else show('upload');
+}
+
+// Under 13: the sample quiz only. No photo, no AI, and no link to the report form.
+$('try-sample').addEventListener('click', async () => {
+  $('sample-status').textContent = '';
+  try {
+    const reply = await (await fetch('/api/quiz')).json();
+    $('sample').textContent = 'This is a sample quiz. It is the same 5 questions every time.';
+    $('sample').hidden = false;
+    $('report').hidden = true;
+    $('new-photo').textContent = 'Start again';
+    startRound(reply.questions, 'Sample quiz');
+    show('quiz');
+  } catch {
+    $('sample-status').textContent = "The sample quiz didn't load. Check your connection and try again.";
+  }
 });
 $('parent-ok').addEventListener('click', () => show('upload'));
 
@@ -448,13 +522,18 @@ function startRound(questions, title) {
   $('results').hidden = true;
 }
 
-// 5. Mark the answers and explain each miss.
+// 5. Mark the answers and explain each miss. Questions left blank are not counted.
 $('quiz-form').addEventListener('submit', (event) => {
   event.preventDefault();
+  markAnswers();
+});
+function markAnswers() {
   const answers = new FormData($('quiz-form'));
+  let skipped = 0;
   missed = [];
   $('misses').replaceChildren();
   round.forEach((q, i) => {
+    if (!answers.has(`question-${i}`)) return skipped++;
     const picked = Number(answers.get(`question-${i}`));
     if (picked === q.answer) return;
     missed.push(q);
@@ -469,23 +548,64 @@ $('quiz-form').addEventListener('submit', (event) => {
     );
     $('misses').append(item);
   });
-  const score = make('span', round.length - missed.length, 'score');
+  const answered = round.length - skipped;
+  const perfect = !missed.length && !skipped;
+  const score = make('span', answered - missed.length, 'score');
   score.append(penRing());
-  $('quiz-title').replaceChildren(missed.length ? 'You got ' : 'All correct! ', score, ` out of ${round.length}`);
+  $('quiz-title').replaceChildren(perfect ? 'All correct! ' : 'You got ', score, ` out of ${answered}`);
   $('quiz-title').className = 'marked';
-  document.body.dataset.screen = missed.length ? 'results' : 'perfect'; // changes the colour
-  $('retry').hidden = missed.length === 0;
+  document.body.dataset.screen = perfect ? 'perfect' : 'results'; // changes the colour
+  $('skipped').hidden = $('finish').hidden = !skipped;
+  $('skipped').textContent = `You skipped ${skipped}. That doesn't count against your score.`;
+  $('finish').textContent = `Finish the other ${skipped}`;
+  $('retry').hidden = !missed.length || skipped > 0; // finish first, so no question is lost
   $('quiz-form').hidden = true;
   $('results').hidden = false;
   focusHeading('quiz');
-});
+}
 
 // 6. Try the missed ones again, or start over.
 $('retry').addEventListener('click', () => {
   startRound(missed, 'Try these again');
   focusHeading('quiz');
 });
-$('new-photo').addEventListener('click', () => show('upload'));
+const leaveQuiz = () => show(samplesOnly ? 'blocked' : 'upload');
+$('new-photo').addEventListener('click', leaveQuiz);
+
+// 7. Leave early: keep going, see a score for the answers so far, or drop the quiz.
+$('exit').addEventListener('click', () => {
+  const answered = [...new FormData($('quiz-form'))].length;
+  $('exit-note').textContent = `You answered ${answered} of ${round.length}. If you leave, you can't come back to this quiz.`;
+  $('score-so-far').hidden = answered === 0;
+  $('exit-box').showModal();
+});
+
+// Grow the exit button over the last 400 pixels before it reaches "Check my answers".
+// The curve starts and ends gently, and the CSS transition smooths out jumpy scrolling.
+function growExit() {
+  const spot = document.querySelector('.exit-spot');
+  const gap = $('check').getBoundingClientRect().top - spot.getBoundingClientRect().top;
+  const near = Math.min(1, Math.max(0, 1 - gap / 400));
+  spot.style.setProperty('--near', near * near * (3 - 2 * near));
+}
+addEventListener('scroll', growExit, { passive: true });
+new ResizeObserver(growExit).observe($('quiz-form')); // also runs when a quiz opens
+
+for (const button of document.querySelectorAll('#exit-box button')) button.addEventListener('click', () => $('exit-box').close());
+$('score-so-far').addEventListener('click', markAnswers);
+$('leave').addEventListener('click', leaveQuiz);
+
+// The answers are still in the hidden form, so finishing just shows it again.
+$('finish').addEventListener('click', () => {
+  $('quiz-title').textContent = 'Finish your quiz';
+  $('quiz-title').className = '';
+  document.body.dataset.screen = 'quiz';
+  $('results').hidden = true;
+  $('quiz-form').hidden = false;
+  const next = [...$('questions').children].find((group) => !group.querySelector(':checked'));
+  next.scrollIntoView({ block: 'center' });
+  next.querySelector('input').focus({ preventScroll: true });
+});
 
 if (REPORT_LINK) {
   const link = make('a', 'Report it here');

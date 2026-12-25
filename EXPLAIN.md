@@ -20,9 +20,11 @@ The page is made of five `<section>` blocks. The `show()` function shows one and
 the others, so it feels like separate screens.
 
 The question is just "How old are you?" It does not hint which answers get in, because
-a hint makes people type a false age. Under 13 is stopped, 13 to 17 is told to ask a
-parent, and 18 or over goes on. The number is read once and cleared. It is never
-saved or sent.
+a hint makes people type a false age. Under 13 gets the 5 sample questions, with no
+photo and no AI. 13 to 17 is told to ask a parent, and 18 or over goes on.
+
+Unlikely ages (under 5, or 90 and over) get a friendly "Are you really 99?" first, in case
+of a slip. The number is cleared as soon as it is used. It is never saved or sent.
 
 ## 2. Shrinking the photo (`index.html`)
 
@@ -107,6 +109,10 @@ stopping first lets us show a clear message.
 `startRound()` builds the questions as radio buttons. "Check my answers" compares each pick
 with the right position and collects the misses in a list called `missed`.
 "Retry missed ones" just calls `startRound(missed)`: the same code with a shorter list.
+
+"Exit quiz" opens a box made with `<dialog>`, a pop-up built into the browser. "See my score
+so far" uses the same marking code and leaves out blank questions. "Finish the other ones"
+shows the same form again, with the earlier answers still filled in.
 
 The pen circle (black around your pick, red around your score) is one small drawing (an SVG in the
 `ring` template) that gets copied wherever it is needed. The real radio buttons are still

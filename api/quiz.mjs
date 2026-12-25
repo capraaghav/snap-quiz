@@ -59,7 +59,7 @@ const ANSWER_SCHEMA = {
   additionalProperties: false,
 };
 
-// Shown when no API key is set, so the app can be tried for free.
+// Shown when no API key is set, and to visitors who are too young to send a photo.
 const SAMPLE_QUESTIONS = [
   {
     question: 'Which part of a plant cell captures light for photosynthesis?',
@@ -202,6 +202,8 @@ async function askClaude(image, count) {
 }
 
 async function handleRequest(request) {
+  // A plain GET only hands out the samples. It takes no photo and never reaches the AI.
+  if (request.method === 'GET') return Response.json({ mock: true, questions: SAMPLE_QUESTIONS });
   if (request.method !== 'POST') return fail(405, 'bad_request');
 
   let image, count;
