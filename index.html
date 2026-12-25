@@ -5,56 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Snap Quiz</title>
 <link rel="icon" href="data:,">
+<link rel="preload" href="/caveat-brush.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  /* A notepad sheet on a desk the colour of a highlighter. Every step uses a new highlighter.
-     Notes are in blue pen, you mark in black ink, the score is in red pen. */
-  :root { --ink: #16181d; --quiet: #4b4f58; --line: #d5d7dc; --paper: #fff; --yellow: #ffd52e; --desk: var(--yellow); --red: #c8201a; --blue: #1f3fae;
+  /* Study notes taped to a desk. Visitors pick the desk: soft colours (a new one for each step),
+     wood, or evening. Notes are in blue pen, you mark in black ink, the score is in red pen. */
+  @font-face { font-family: "Caveat Brush"; src: url(/caveat-brush.woff2) format("woff2"); font-display: swap; }
+  :root { --ink: #23262f; --quiet: #565a64; --line: #dcd8cc; --paper: #fffdf6; --yellow: #ffe16b; --red: #c4302b; --blue: #2b4590;
+    --desk: #f3dc93; --on-desk: var(--ink); --tape: #dd8f9dcc; --shadow: 0 1px 2px #3a2a1026, 0 14px 30px -14px #3a2a1066;
     --print: Charter, "Bitstream Charter", "Century Schoolbook", Georgia, serif;
-    --hand: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; }
-  [data-screen=ask-parent] { --desk: #ffa94d; }
-  [data-screen=upload] { --desk: #6ccbff; }
-  [data-screen=results] { --desk: #ff9cc2; }
-  [data-screen=perfect] { --desk: #7be08a; }
+    --hand: "Caveat Brush", "Bradley Hand", "Segoe Print", cursive;
+    /* Fine noise for paper. The same noise stretched sideways looks like wood grain. */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .15 0 0 0 .14 -.03'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+    --wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='480'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0025 .11' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .24 0 0 0 0 .1 0 0 0 1.3 -.52'/%3E%3C/filter%3E%3Crect width='1200' height='480' filter='url(%23n)'/%3E%3Cpath d='M0 159.500h1200M0 319.500h1200M0 479.500h1200' stroke='%236b4420' stroke-opacity='.45'/%3E%3C/svg%3E"); }
+  [data-screen=ask-parent] { --desk: #efc5a0; }
+  [data-screen=upload] { --desk: #b4cddc; }
+  [data-screen=results] { --desk: #e6b9c0; }
+  [data-screen=perfect] { --desk: #b5cda8; }
+  body:has(#wooden:checked) { --desk: #cda677; --tape: #8fae94d9; background-image: var(--wood); }
+  body:has(#evening:checked) { --desk: #1d2740; --on-desk: #f6ecd6; --tape: #d9a441d9; --shadow: 0 2px 4px #0006, 0 20px 44px -14px #000a;
+    background-image: radial-gradient(64rem 44rem at 50% 4rem, #ffb74d4d, transparent); background-repeat: no-repeat; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; padding: 1.25rem .75rem 3rem; background: var(--desk); color: var(--ink); font: 1.0625rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; transition: background-color 400ms; }
+  html { min-height: 100%; }
+  body { margin: 0; padding: 1.25rem .75rem 3rem; background-color: var(--desk); color: var(--ink); font: 1.0625rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; transition: background-color 400ms; }
   header, main, aside { max-width: 44rem; margin: 0 auto; }
-  header { padding: 0 .5rem; margin-bottom: 1.25rem; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 0 .5rem; margin-bottom: 1.75rem; color: var(--on-desk); }
+  .number, .score { font-family: var(--hand); font-weight: 400; letter-spacing: 0; }
   h1 { font-size: 2rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; margin: 0; }
   .tagline { display: none; font-size: 1.25rem; font-weight: 500; line-height: 1.35; max-width: 24rem; margin: 1.25rem 0 0; }
 
-  /* The sheet, with a row of notepad holes along the top. */
-  main, .card { background: radial-gradient(circle, var(--desk) .3rem, transparent .34rem) 0 .5rem / 1.75rem 1.25rem round no-repeat, var(--paper); background-repeat: round no-repeat, repeat; border-radius: 4px; padding: 3rem 1.25rem 2rem; box-shadow: 0 1px 2px #0003, 0 12px 28px -12px #0005; }
+  /* The desk picker: three swatches. */
+  .desks { display: flex; gap: .25rem; margin: 0; font-size: .8125rem; font-weight: 600; }
+  .desks legend, .desks input { position: absolute; opacity: 0; pointer-events: none; }
+  .desks label { display: grid; justify-items: center; gap: .3rem; min-width: 3.5rem; padding: .375rem .25rem; border-radius: 8px; cursor: pointer; }
+  .desks i { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--on-desk); }
+  .desks :checked + i { box-shadow: 0 0 0 3px var(--desk), 0 0 0 5px var(--on-desk); }
+  .desks label:has(:focus-visible) { outline: 3px solid var(--on-desk); }
+
+  /* A sheet of paper, held by a strip of washi tape with zigzag ends. */
+  main, .card, .notes { position: relative; background: var(--grain), var(--paper); border-radius: 3px; box-shadow: var(--shadow); }
+  main { padding: 3rem 1.25rem 2rem; }
+  main::after, aside .notes::after, .card::after { content: ""; position: absolute; top: -.9rem; left: calc(50% - 4rem); width: 8rem; height: 1.75rem; rotate: -2deg;
+    background: repeating-linear-gradient(115deg, #fff4 0 .4rem, transparent .4rem .95rem), var(--tape);
+    clip-path: polygon(0 0, 100% 0, 97% 17%, 100% 33%, 97% 50%, 100% 67%, 97% 83%, 100% 100%, 0 100%, 3% 83%, 0 67%, 3% 50%, 0 33%, 3% 17%); }
+  aside .notes::after, .card::after { width: 5rem; left: calc(50% - 2.5rem); height: 1.5rem; }
 
   h2 { font-size: clamp(2.125rem, 7vw, 3.25rem); font-weight: 800; line-height: 1.05; letter-spacing: -.025em; margin: 0 0 1rem; text-wrap: balance; }
   h2:focus { outline: none; }
   h3, legend { font: 700 1.25rem/1.35 var(--print); margin: 0 0 .5rem; }
   p { margin: 0 0 1rem; text-wrap: pretty; }
-  mark { background: var(--yellow); color: inherit; padding: .05em .25em; }
+  mark { background: var(--yellow); color: inherit; padding: .05em .25em; border-radius: .3em .1em .35em .15em; }
   .quiet { color: var(--quiet); font-size: .9375rem; }
-  input[type=number] { font: 800 2rem/1 system-ui, sans-serif; width: 7rem; min-height: 4rem; padding: .5rem .75rem; border: 3px solid var(--ink); border-radius: 8px; }
-  button { font: inherit; font-size: 1.125rem; font-weight: 700; min-height: 3.5rem; padding: .5rem 1.5rem; border: 3px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; cursor: pointer; transition: background-color 120ms, color 120ms; }
-  button:hover { background: var(--yellow); color: var(--ink); }
-  button:disabled { background: #e9eaed; border-color: #e9eaed; color: var(--quiet); cursor: default; }
-  button.plain { background: #fff; color: var(--ink); }
-  button.plain:hover { background: var(--yellow); }
+  a { color: var(--blue); }
+  input[type=number] { font: 600 1.75rem/1 system-ui, sans-serif; width: 7rem; min-height: 3.75rem; padding: .5rem .75rem; border: 2px solid var(--blue); border-radius: 10px; background: #fff; color: var(--ink); }
+  button, #photo-label { font: 600 1.0625rem/1.5 system-ui, sans-serif; min-height: 3.25rem; padding: .75rem 1.5rem; border: 2px solid var(--blue); border-radius: 10px; background: var(--blue); color: #fff; cursor: pointer; transition: background-color 120ms, color 120ms; }
+  button:hover, .frame:hover #photo-label { background: #1c3070; }
+  button:disabled { background: #e9e6dc; border-color: #e9e6dc; color: var(--quiet); cursor: default; }
+  button.plain, .picked #photo-label { background: transparent; color: var(--blue); }
+  button.plain:hover, .picked .frame:hover #photo-label { background: var(--yellow); color: var(--ink); }
   :focus-visible, #photo:focus-visible + label, .choice:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
   .row { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.5rem 0; }
 
   /* First screen: big title and an example question that is already marked. */
   [data-screen=age] h1 { font-size: clamp(3.25rem, 17vw, 7rem); line-height: .92; letter-spacing: -.035em; overflow-wrap: normal; }
   [data-screen=age] .tagline { display: block; }
-  [data-screen=age] header { margin: 1.25rem auto 2rem; }
+  [data-screen=age] header { display: block; margin: 0 auto 2.5rem; }
+  [data-screen=age] .desks { margin: 1.25rem 0 0 -.75rem; }
   aside { display: none; }
   [data-screen=age] aside { display: block; max-width: 30rem; margin-top: 3rem; }
 
   /* A page of handwritten notes, and the question it turned into. */
-  .notes { position: relative; width: 82%; padding: 1.5rem 1rem 8rem 3.5rem; rotate: -4deg; color: var(--blue); font: 700 1.5rem/2.25rem var(--hand);
-    background: linear-gradient(90deg, transparent 2.6rem, #e8837f 2.6rem 2.75rem, transparent 2.75rem), repeating-linear-gradient(transparent 0 2.15rem, #b9cdf0 2.15rem 2.25rem) 0 1.25rem, #fff;
-    box-shadow: 0 1px 2px #0003, 0 12px 28px -12px #0005; }
+  .notes { width: 82%; padding: 1.5rem 1rem 8rem 3.5rem; rotate: -4deg; color: var(--blue); font: 400 1.75rem/2.25rem var(--hand);
+    background: linear-gradient(90deg, transparent 2.6rem, #e8837f 2.6rem 2.75rem, transparent 2.75rem), repeating-linear-gradient(transparent 0 2.15rem, #c3d2ea 2.15rem 2.25rem) 0 1.25rem, var(--paper); }
   .notes span { display: block; }
   .notes mark { padding: 0 .3em; margin-left: -.3em; }
-  .card { position: relative; width: 78%; margin: -6.5rem 0 0 auto; padding: 2.75rem 1.5rem 1.5rem; rotate: 3deg; animation: slide 600ms 250ms cubic-bezier(.2, .8, .3, 1) backwards; }
+  .card { width: 78%; margin: -6.5rem 0 0 auto; padding: 2.75rem 1.5rem 1.5rem; rotate: 3deg; animation: slide 600ms 250ms cubic-bezier(.2, .8, .3, 1) backwards; }
   @keyframes slide { from { transform: translate(-3rem, -5rem) rotate(-7deg); } }
   .card p { margin: 0 0 .25rem; padding: .25rem; display: flex; gap: .75rem; align-items: center; }
   .card .why { display: block; margin: 1rem 0 0; padding: 0; }
@@ -64,33 +89,32 @@
   .picker { position: relative; margin-bottom: 1.25rem; }
   #photo { position: absolute; width: 1px; height: 1px; opacity: 0; }
   .frame { --c: linear-gradient(var(--ink) 0 0); display: grid; place-items: center; padding: 1.75rem 1rem; cursor: pointer;
-    background: var(--c) 0 0 / 3rem 5px, var(--c) 0 0 / 5px 3rem, var(--c) 100% 0 / 3rem 5px, var(--c) 100% 0 / 5px 3rem,
-      var(--c) 0 100% / 3rem 5px, var(--c) 0 100% / 5px 3rem, var(--c) 100% 100% / 3rem 5px, var(--c) 100% 100% / 5px 3rem; background-repeat: no-repeat; }
-  .frame .notes { width: min(17rem, 84%); padding: 1.5rem 0 3.5rem 3.25rem; font-size: 1.125rem; }
+    background: var(--c) 0 0 / 2.5rem 3px, var(--c) 0 0 / 3px 2.5rem, var(--c) 100% 0 / 2.5rem 3px, var(--c) 100% 0 / 3px 2.5rem,
+      var(--c) 0 100% / 2.5rem 3px, var(--c) 0 100% / 3px 2.5rem, var(--c) 100% 100% / 2.5rem 3px, var(--c) 100% 100% / 3px 2.5rem; background-repeat: no-repeat; }
+  .frame .notes { width: min(17rem, 84%); padding: 1.5rem 0 3.5rem 3.25rem; font-size: 1.375rem; }
   .picked .notes { display: none; }
-  #photo-label { position: relative; margin-top: -2.25rem; padding: .875rem 1.5rem; border: 3px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font-size: 1.125rem; font-weight: 700; transition: background-color 120ms, color 120ms; }
-  .frame:hover #photo-label { background: var(--yellow); color: var(--ink); }
+  #photo-label { position: relative; margin-top: -2.25rem; }
   .picked .frame { display: inline-grid; min-height: 0; padding: 0; background: none; }
-  .picked #photo-label { margin: 0; padding: .5rem 1rem; font-size: 1rem; background: #fff; color: var(--ink); }
+  .picked #photo-label { margin: 0; }
   #photo:disabled + label { opacity: .5; pointer-events: none; }
 
   /* While the AI reads, a highlighter sweeps down the photo. */
-  .scan { position: relative; width: fit-content; max-width: 100%; overflow: hidden; border: 3px solid var(--ink); border-radius: 4px; margin-bottom: .75rem; }
+  .scan { position: relative; width: fit-content; max-width: 100%; overflow: hidden; border: 2px solid var(--ink); border-radius: 4px; margin-bottom: .75rem; }
   canvas { display: block; max-width: 100%; max-height: 24rem; }
   .busy .scan::after { content: ""; position: absolute; inset: 0 0 auto; height: 18%; background: var(--yellow); mix-blend-mode: multiply; animation: sweep 1.8s ease-in-out infinite alternate; }
   @keyframes sweep { to { transform: translateY(456%); } }
 
   #status { font-weight: 700; min-height: 1.5rem; margin: 1rem 0 1.5rem; }
   #status.problem { color: var(--red); font-size: 1.25rem; }
-  .privacy { border-top: 3px solid var(--ink); padding-top: 1.25rem; }
+  .privacy { border-top: 1px solid var(--line); padding-top: 1.25rem; }
   #age-form .quiet { margin: .75rem 0 1.5rem; }
-  .sample { background: var(--ink); color: #fff; border-radius: 4px; padding: .75rem 1rem; font-weight: 600; font-size: .9375rem; }
+  .sample { background: var(--ink); color: #fff; border-radius: 8px; padding: .75rem 1rem; font-weight: 600; font-size: .9375rem; }
 
   fieldset { border: 0; margin: 2.5rem 0; padding: 0; min-width: 0; }
   legend { padding: 0; margin-bottom: .5rem; }
   .number { color: var(--red); }
   .choice { display: flex; gap: .75rem; align-items: center; min-height: 3.25rem; padding: .375rem .5rem .375rem .25rem; border-bottom: 1px solid var(--line); cursor: pointer; position: relative; }
-  .choice:hover { background: #fff8d9; }
+  .choice:hover { background: #fff3c4; }
   .choice input { position: absolute; opacity: 0; }
   .letter { position: relative; flex: none; width: 2.25rem; height: 2.25rem; border: 2px solid #8b909b; border-radius: 50%; display: grid; place-items: center; font-weight: 800; line-height: 1; }
   .choice :checked ~ .letter, .card [data-ring] { border-color: transparent; }
@@ -104,17 +128,23 @@
 
   /* The pen circle: black around the letter you pick, red around your score. */
   .ring { position: absolute; inset: -.35rem -.1rem; width: calc(100% + .2rem); height: calc(100% + .7rem); overflow: visible; pointer-events: none;
-    fill: none; stroke: var(--ink); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+    fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
   .choice .ring { visibility: hidden; }
   .choice :checked ~ .letter .ring { visibility: visible; stroke-dashoffset: 0; transition: stroke-dashoffset 220ms ease-out; }
   .card .ring { stroke: var(--red); stroke-dashoffset: 0; }
-  .marked { font-size: 2.5rem; line-height: 1.1; margin: 0 0 1.75rem; }
-  .score { position: relative; display: inline-block; font-size: 6.5rem; line-height: 1; margin: .1em .32em .12em; color: var(--red); vertical-align: middle; }
+  .marked { font-size: 2.125rem; line-height: 1; margin: 0 0 1.75rem; }
+  .score { position: relative; display: inline-block; font-size: 5.5rem; line-height: 1; margin: .1em .32em .12em; color: var(--red); vertical-align: middle; }
   .score .ring { inset: -.04em -.3em; width: calc(100% + .6em); height: calc(100% + .08em); stroke: var(--red); stroke-width: 5; animation: draw 650ms 150ms ease-out forwards; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
 
+  /* A gold star sticker, pressed on after the pen circle when everything is right. */
+  .star { display: none; position: absolute; pointer-events: none; top: -1rem; right: .25rem; z-index: 1; width: min(7rem, 26vw); rotate: 12deg; transform-origin: 100% 30%; filter: drop-shadow(0 2px 2px #0004); }
+  [data-screen=perfect] .star { display: block; animation: press 350ms 800ms cubic-bezier(.3, 0, .2, 1) backwards; }
+  @keyframes press { from { opacity: 0; transform: scale(1.6); } }
+  .pen { display: none; }
+
   #misses { list-style: none; margin: 0; padding: 0; }
-  #misses li { border-top: 3px solid var(--ink); padding: 1.25rem 0; }
+  #misses li { border-top: 1px solid var(--line); padding: 1.25rem 0; }
   #misses p { margin: 0 0 .5rem; }
   .wrong { color: var(--red); font-weight: 600; }
   .right { font-weight: 600; }
@@ -123,22 +153,29 @@
   @media (min-width: 45rem) {
     body { padding: 2.5rem 1.5rem 4rem; }
     header { padding: 0; }
-    main { padding: 3.75rem 3.5rem 3rem 6.5rem; position: relative; }
+    main { padding: 3.75rem 3.5rem 3rem 6.5rem; }
     /* The red margin line, with question numbers written in the margin. */
-    main::before { content: ""; position: absolute; inset: 2.25rem auto 0 5rem; width: 2px; background: #e8837f; }
+    main::before { content: ""; position: absolute; inset: 0 auto 0 5rem; width: 2px; background: #e8837f; }
     fieldset { position: relative; }
-    .number { position: absolute; left: -5rem; top: -.35rem; width: 2.75rem; text-align: right; font: 800 2.25rem/1 system-ui, sans-serif; }
+    .number { position: absolute; left: -5rem; top: -.35rem; width: 2.75rem; text-align: right; font-size: 2.5rem; line-height: 1; }
     .marked { font-size: 3rem; }
-    .score { font-size: 7rem; }
+    .score { font-size: 8rem; }
+    .star { width: 10rem; top: -.75rem; right: -.5rem; }
+  }
+  /* With room to spare, a highlighter pen lies beside the paper. */
+  @media (min-width: 72rem) {
+    .pen { display: block; position: absolute; left: calc(100% + 3.5rem); top: 7rem; width: 2.75rem; rotate: 14deg; filter: drop-shadow(3px 5px 4px #0005); }
+    [data-screen=age] .pen { left: calc(100% + 2.75rem); top: auto; bottom: -2.5rem; }
   }
   @media (min-width: 64rem) {
     [data-screen=age] { display: grid; grid-template-columns: 34rem minmax(0, 30rem); grid-template-rows: auto auto; column-gap: clamp(2.5rem, 5vw, 5rem); justify-content: center; align-content: center; min-height: 100vh; }
     [data-screen=age] :is(header, main) { margin-inline: 0; grid-column: 1; }
+    [data-screen=age] .desks { position: absolute; top: 1.5rem; right: 1.5rem; margin: 0; }
     [data-screen=age] aside { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
-    .card { animation: none; }
+    .card, [data-screen=perfect] .star { animation: none; }
     .score .ring { animation: none; stroke-dashoffset: 0; }
     .busy .scan::after { animation: none; height: 100%; opacity: .5; }
   }
@@ -148,8 +185,16 @@
 <header>
   <h1>Snap Quiz</h1>
   <p class="tagline">Snap your worksheet or notes. Answer up to 20 questions. See what you missed, and why.</p>
+  <fieldset class="desks">
+    <legend>Choose a desk</legend>
+    <label><input type="radio" name="desk" id="soft"><i style="background: linear-gradient(90deg, #f3dc93 50%, #b4cddc 50%)"></i>Soft</label>
+    <label><input type="radio" name="desk" id="wooden"><i style="background: #a9793f"></i>Wooden</label>
+    <label><input type="radio" name="desk" id="evening"><i style="background: #1d2740"></i>Evening</label>
+  </fieldset>
 </header>
 <main>
+  <svg class="star" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 14l14 29 32 4-23 22 6 32-29-16-29 16 6-32-23-22 32-4z" fill="#f2b632" stroke="#fff" stroke-width="16" stroke-linejoin="round"/><path d="M60 14l14 29 32 4-23 22 6 32-29-16-29 16 6-32-23-22 32-4z" fill="#f2b632" stroke="#f2b632" stroke-width="6" stroke-linejoin="round"/><path d="M60 24l10 23-10 14-23-10zM60 61l33-10-17 16 5 24z" fill="#ffdc7a"/></svg>
+  <svg class="pen" viewBox="0 0 44 270" aria-hidden="true"><path d="M15 26V8l14-6v24z" fill="#ffd84a"/><path d="M11 24h22l4 26H7z" fill="#3b3f4a"/><rect x="3" y="48" width="38" height="218" rx="7" fill="#ffe16b"/><path d="M10 50h6v214h-6z" fill="#fff" opacity=".55"/><path d="M34 50h7v209a7 7 0 0 1-7 7z" fill="#c99a1c" opacity=".35"/><rect x="3" y="112" width="38" height="84" fill="#fffdf6"/><path d="M12 176c6-8 14 6 20-3" fill="none" stroke="#2b4590" stroke-width="3" stroke-linecap="round"/><path d="M3 240h38v19a7 7 0 0 1-7 7H10a7 7 0 0 1-7-7z" fill="#3b3f4a"/></svg>
   <noscript><p>This app needs JavaScript turned on.</p></noscript>
 
   <section id="age">
@@ -282,6 +327,9 @@ function make(tag, text = '', className = '') {
   element.className = className;
   return element;
 }
+
+// Start on the evening desk if this device is in dark mode. The choice is not saved.
+$(matchMedia('(prefers-color-scheme: dark)').matches ? 'evening' : 'soft').checked = true;
 
 const penRing = () => $('ring').content.cloneNode(true);
 for (const spot of document.querySelectorAll('[data-ring], .counts .letter')) spot.append(penRing());

@@ -11,6 +11,7 @@ Made for Cosmo Hacks (theme: Tech for Student & Community Life).
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole page: layout, style and browser code |
+| `caveat-brush.woff2` | The handwriting font for the notes and score, [Caveat Brush](https://github.com/google/fonts/tree/main/ofl/caveatbrush), under the SIL Open Font License |
 | `api/quiz.mjs` | The one server function. It talks to the AI |
 | `local.mjs` | Runs the app on your own computer. Vercel does not need it |
 | `quiz.test.mjs` | Tests |
