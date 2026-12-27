@@ -4,6 +4,15 @@ Take a photo of a worksheet or your notes and get a practice quiz of up to 20 qu
 Answer it, see your score, read a short "why" for each miss, then retry the ones
 you missed.
 
+**Try it:** https://snap-quiz-one.vercel.app/
+
+- **From your notes:** each miss shows the line in your notes that the question came
+  from, so you can check the AI against your own page.
+- **Learn next:** when you finish, you get up to 3 new topics to learn, with links to
+  search for them on Khan Academy (and Google from age 16).
+- **Print it:** make a paper copy, with the answers on a separate page.
+- **Under 13:** a sample quiz that needs no photo and sends nothing to the AI.
+
 Made for Cosmo Hacks (theme: Tech for Student & Community Life).
 
 ## Files
@@ -82,6 +91,7 @@ tell the person who shared the app.
 
 - The AI can write wrong questions, wrong answers or wrong explanations. The code
   checks the shape of a quiz, not whether it is true.
+- It can also copy a line from your notes wrongly, or suggest a topic that does not fit.
 - The age question trusts whatever is typed. Reloading the page asks again.
 - The app asks people not to include names and faces, but it cannot detect them.
 - The built-in usage cap (10 quizzes an hour per visitor, 100 a day in total) can be

@@ -172,6 +172,7 @@
   #topics li { margin: 1rem 0; }
   #topics p { margin: 0; }
   #topics a { display: inline-block; margin-right: 1.25rem; padding: .625rem 0; }
+  #print { margin-top: 1.5rem; }
   #report { margin: 1.5rem 0 0; }
 
   @media (min-width: 45rem) {
@@ -196,6 +197,17 @@
     [data-screen=age] :is(header, main) { margin-inline: 0; grid-column: 1; }
     [data-screen=age] .desks { position: absolute; top: 1.5rem; right: 1.5rem; margin: 0; }
     [data-screen=age] aside { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; }
+  }
+  /* On paper: only the plain quiz sheet, with the answers on a page of their own. */
+  #sheet { display: none; }
+  @media print {
+    body:is([data-screen=quiz], [data-screen=results], [data-screen=perfect]) { padding: 0; background: none !important; transition: none; }
+    body:is([data-screen=quiz], [data-screen=results], [data-screen=perfect]) > :not(#sheet) { display: none; }
+    body:is([data-screen=quiz], [data-screen=results], [data-screen=perfect]) > #sheet { display: block; font-size: 12pt; }
+    #sheet h2 { font-size: 22pt; }
+    #sheet li { break-inside: avoid; margin-bottom: 14pt; }
+    #sheet p { margin: 0 0 3pt; }
+    #sheet .answers { break-before: page; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
@@ -298,6 +310,7 @@
         <p class="quiet">Links open a search on another website.</p>
       </div>
     </div>
+    <button id="print" class="plain">Print this quiz</button>
     <p id="report" class="quiet">Spotted a bad question? </p>
   </section>
 </main>
@@ -317,6 +330,7 @@
   <p class="why"><strong>Why:</strong> 3 divided by 4 is 0.75, the same as 75 out of 100.</p>
   </div>
 </aside>
+<div id="sheet"></div>
 <dialog id="age-box" aria-labelledby="age-title">
   <h2 id="age-title"></h2>
   <p id="age-note"></p>
@@ -542,7 +556,30 @@ function startRound(questions, title) {
   }));
   $('quiz-form').hidden = false;
   $('results').hidden = true;
+  fillSheet(title);
 }
+
+// The paper version. It is ready as soon as a quiz starts, so the browser's own
+// Print menu works too. The CSS shows it only when printing.
+function fillSheet(title) {
+  const list = (line) => {
+    const items = make('ol');
+    items.append(...round.map((q) => {
+      const item = make('li');
+      item.append(...line(q));
+      return item;
+    }));
+    return items;
+  };
+  $('sheet').replaceChildren(
+    make('h2', title),
+    make('p', 'Made with Snap Quiz. Questions are made by AI and can be wrong. Check with your teacher.'),
+    list((q) => [make('strong', q.question), ...q.choices.map((choice, c) => make('p', `${'ABCD'[c]}.  ${choice}`))]),
+    make('h2', 'Answers', 'answers'),
+    list((q) => [make('strong', `${'ABCD'[q.answer]}. ${q.choices[q.answer]}`), make('p', q.why)]),
+  );
+}
+$('print').addEventListener('click', () => print());
 
 // 5. Mark the answers and explain each miss. Questions left blank are not counted.
 $('quiz-form').addEventListener('submit', (event) => {

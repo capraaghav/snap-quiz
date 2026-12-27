@@ -135,6 +135,10 @@ AI text goes in with `textContent`, which always treats it as plain text. The ot
 The answers are already in the browser during the quiz, so a curious person could find them.
 That is fine for practice. It would not be fine for a real test.
 
+**Printing.** "Print this quiz" makes a plain paper copy, with the answers on a separate
+page. The page builds a hidden sheet when a quiz starts, and a `@media print` style shows
+only that sheet. It uses the browser's own print window, so it needs no AI call.
+
 ## 11. The usage cap, and where it is weak (`overLimit`)
 
 Each AI quiz costs a little money, so the server counts: 10 an hour per visitor and 100 a
