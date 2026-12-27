@@ -90,6 +90,12 @@ word. It comes first in the form, so the AI has to find a real line before it wr
 question. The results page shows it under each miss as "From your notes", so you can check
 the AI against your own page. The AI could still copy a line wrongly.
 
+The form also has a `next` box: up to 3 new topics to learn after this. They come back in
+the same reply as the quiz, so there is no second AI call. The page shows them as "Learn
+next" once every question is answered, and builds the search links itself, so the AI cannot
+invent a web address. Everyone gets Khan Academy, and ages 16 and over get Google too. The
+sample quiz uses 3 fixed topics that did not come from the AI.
+
 ## 8. Checking the AI's answer (`cleanQuestions`)
 
 The form cannot demand "at most 20 questions" or "exactly 4 choices", so our code checks:

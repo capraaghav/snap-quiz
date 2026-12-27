@@ -58,6 +58,7 @@ test('the under-13 sample quiz never calls the AI, even with a key set', async (
   assert.equal(reply.status, 200);
   assert.equal(reply.mock, true);
   assert.equal(reply.questions.length, 5);
+  assert.equal(reply.next.length, 3);
   assert.equal(aiCalls.length, 0);
 });
 
@@ -75,7 +76,7 @@ test('no key gives 5 sample questions and no AI call', async () => {
 
 test('a good AI reply is passed on', async () => {
   aiSays({ readable: true, questions: goodQuestions() });
-  assert.deepEqual(await send({ image: JPEG }), { status: 200, mock: false, questions: goodQuestions() });
+  assert.deepEqual(await send({ image: JPEG }), { status: 200, mock: false, questions: goodQuestions(), next: [] });
   assert.equal(aiCalls[0].model, 'claude-haiku-5-5');
   assert.equal(aiCalls[0].messages[0].content[0].source.data, JPEG);
 });
@@ -120,6 +121,22 @@ test('the line from the notes is passed on, and a missing one is fine', async ()
   const reply = await send({ image: JPEG });
   assert.equal(reply.status, 200);
   assert.deepEqual(reply.questions.map((q) => q.source), ['3/4 = 0.75', undefined, undefined, undefined, undefined]);
+});
+
+test('at most 3 topics to learn next, and bad ones never break the quiz', async () => {
+  const good = { topic: ' Cellular respiration ', why: 'It uses the sugar.' };
+  const clean = { topic: 'Cellular respiration', why: 'It uses the sugar.' };
+  for (const [next, expected] of [
+    [[good, good, good, good], [clean, clean, clean]],
+    [[null, { topic: '', why: 'x' }, { topic: 'x' }, { topic: 'x'.repeat(81), why: 'x' }, good], [clean]],
+    ['nope', []],
+    [undefined, []],
+  ]) {
+    aiSays({ readable: true, questions: goodQuestions(), next });
+    const reply = await send({ image: JPEG });
+    assert.equal(reply.status, 200);
+    assert.deepEqual(reply.next, expected);
+  }
 });
 
 test('unreadable, refused and cut-off replies get their own codes', async () => {
